@@ -1,10 +1,13 @@
 # Datasets (downloaded automatically by torchvision)
 data/
 
-# Model weights
-checkpoints/
+# Model weights (only the trained MNIST model is versioned)
 *.pt
 *.pth
+checkpoints/*
+!checkpoints/mnist/
+checkpoints/mnist/*
+!checkpoints/mnist/best.pt
 
 # Python
 __pycache__/

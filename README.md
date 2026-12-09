@@ -105,6 +105,7 @@ Vision-Transformer-Model/
 │   ├── visualization.py        # attention rollout, OpenCV overlays, analysis plots
 │   └── utils.py                # seeding, device selection, config and checkpoint I/O
 ├── configs/                    # one YAML per experiment
+├── checkpoints/mnist/best.pt   # trained MNIST model (98.41% test accuracy)
 ├── notebooks/
 │   └── vit_from_scratch_walkthrough.ipynb
 ├── tests/test_vit.py           # unit tests
@@ -128,7 +129,15 @@ pip install -r requirements.txt
 pytest -q                     # 18 tests
 ```
 
-Datasets are downloaded automatically to `data/` the first time you train.
+Datasets are downloaded automatically to `data/` the first time they are needed.
+
+**A trained MNIST model is included** (`checkpoints/mnist/best.pt`, 98.41% test accuracy), so the
+Streamlit app, `evaluate.py`, `visualize.py` and `predict.py` work right after cloning, with no training needed:
+
+```bash
+streamlit run app.py
+python predict.py --checkpoint checkpoints/mnist/best.pt --image my_digit.jpg
+```
 
 ### Train
 
@@ -182,7 +191,8 @@ script prints the top-k predictions and saves an attention overlay next to the i
 streamlit run app.py
 ```
 
-Opens a local web app (http://localhost:8501) that loads any trained checkpoint in `checkpoints/`:
+Opens a local web app (http://localhost:8501) that loads any trained checkpoint in `checkpoints/`
+(the included MNIST model works out of the box):
 
 - pick a test image (or a random one), or upload your own photo
 - predicted class, confidence and the probability of every class
