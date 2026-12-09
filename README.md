@@ -7,8 +7,13 @@
 
 A from-scratch PyTorch implementation of the Vision Transformer from
 **[An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929)**
-(Dosovitskiy et al., ICLR 2021), trained and evaluated on **MNIST, Fashion-MNIST and CIFAR-10**, with
-**attention-map visualizations** that show which image patches drive each prediction.
+(Dosovitskiy et al., ICLR 2021), with a training and evaluation pipeline for **MNIST, Fashion-MNIST and
+CIFAR-10**, **attention-map visualizations** that show which image patches drive each prediction, and an
+**interactive Streamlit app** for exploring the model.
+
+**MNIST: 98.41% test accuracy** with a 206K-parameter ViT trained from scratch in under 9 minutes on an Apple M2.
+
+![Attention rollout and last-layer [CLS] attention for one test image per class](results/mnist/attention_maps.png)
 
 Every component (patch embedding, `[CLS]` token, positional embeddings, Query/Key/Value multi-head
 self-attention, LayerNorm, residual encoder blocks, MLP head) is written by hand, without `timm` or
@@ -29,6 +34,7 @@ self-attention, LayerNorm, residual encoder blocks, MLP head) is written by hand
   - positional-embedding similarity (paper Fig. 7, centre)
   - mean attention distance vs. depth (paper Fig. 7, right)
 - **Evaluation**: test accuracy, per-class accuracy, confusion matrix, misclassified examples.
+- **Interactive app** ([`app.py`](app.py), Streamlit): classify test images or your own uploads, and explore attention by layer, by head and from any query patch to all other patches.
 - **Step-by-step notebook** that builds the whole model from a blank notebook ([`notebooks/`](notebooks/vit_from_scratch_walkthrough.ipynb)).
 - **18 unit tests**, including equivalence with `nn.MultiheadAttention` and `nn.LayerNorm`, and conv patch embedding vs. an explicit linear projection.
 
@@ -106,6 +112,7 @@ Vision-Transformer-Model/
 ├── evaluate.py                 # test metrics, confusion matrix, misclassified examples
 ├── visualize.py                # attention maps and embedding analysis
 ├── predict.py                  # classify your own image (OpenCV preprocessing)
+├── app.py                      # interactive Streamlit explorer
 └── results/                    # metrics (JSON) and figures written by the scripts
 ```
 
@@ -169,20 +176,70 @@ For MNIST models the photo is converted to MNIST format with OpenCV (grayscale, 
 thresholding, bounding-box crop, resize into a 20x20 box, centre-of-mass centring on a 28x28 canvas). The
 script prints the top-k predictions and saves an attention overlay next to the input.
 
+### Interactive explorer (Streamlit)
+
+```bash
+streamlit run app.py
+```
+
+Opens a local web app (http://localhost:8501) that loads any trained checkpoint in `checkpoints/`:
+
+- pick a test image (or a random one), or upload your own photo
+- predicted class, confidence and the probability of every class
+- attention rollout overlay, with adjustable opacity
+- **Layers and heads**: `[CLS]` attention of every head in any layer
+- **Patch-to-patch attention**: choose a query patch and see which patches it attends to, per layer and head
+- **Patch tokens**: the patch grid, the resulting token sequence and the tensor shape at every stage
+- **Positional embeddings**: similarity of the learned position vectors
+
 ---
 
 ## Results
 
-> Training runs are in progress; final accuracies, training curves and attention maps will be added here.
+| Dataset | Params | Best val acc | Test acc | Epochs | Training time |
+|---|---|---|---|---|---|
+| MNIST | 206K | 98.00% | **98.41%** | 15 | 8.8 min (Apple M2, MPS) |
+| Fashion-MNIST | 805K | – | – | 30 | not yet trained |
+| CIFAR-10 | 1.8M | – | – | 100 | not yet trained |
 
-| Dataset | Params | Best val acc | Test acc | Epochs |
-|---|---|---|---|---|
-| MNIST | 206K | – | – | 15 |
-| Fashion-MNIST | 805K | – | – | 30 |
-| CIFAR-10 | 1.8M | – | – | 100 |
+The test set is used once, with the checkpoint that had the best validation accuracy. All numbers and
+figures are written to `results/<experiment>/` by `train.py`, `evaluate.py` and `visualize.py`.
 
-To reproduce, run `train.py`, `evaluate.py` and `visualize.py` for each config; all numbers and figures
-are written to `results/<experiment>/`.
+### MNIST
+
+**Training curves.** Validation accuracy is higher than training accuracy because augmentation (random
+rotation, shift and scaling) and dropout are applied only during training.
+
+![Training and validation loss and accuracy](results/mnist/training_curves.png)
+
+**Per-class test accuracy** ranges from 97.25% (digit 4) to 99.21% (digit 1).
+
+<p align="center">
+  <img src="results/mnist/confusion_matrix.png" width="520" alt="Confusion matrix on the MNIST test set">
+</p>
+
+**Patch tokenization.** Each 28x28 digit becomes a sequence of 49 patch tokens.
+
+![Image, patch grid and token sequence](results/mnist/patch_tokenization.png)
+
+**Learned positional embeddings.** The embeddings are learned as 49 independent vectors with no 2D
+structure built in, yet each position ends up most similar to positions in the same row and column:
+the model learns the image's 2D layout from data, as reported in the paper.
+
+<p align="center">
+  <img src="results/mnist/positional_embedding_similarity.png" width="520" alt="Cosine similarity of positional embeddings">
+</p>
+
+**Attention distance.** On this small 7x7 grid, almost every head attends broadly across the image in every
+layer, close to the distance expected from uniform attention. The paper's large models trained on large
+datasets also develop *local* heads in early layers; this small model trained on MNIST does not.
+
+<p align="center">
+  <img src="results/mnist/attention_distance.png" width="480" alt="Mean attention distance per head and layer">
+</p>
+
+Per-head attention for every layer: [`results/mnist/attention_heads.png`](results/mnist/attention_heads.png).
+Misclassified test examples: [`results/mnist/misclassified.png`](results/mnist/misclassified.png).
 
 ---
 

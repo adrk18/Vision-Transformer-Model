@@ -52,10 +52,21 @@ def preprocess_digit(gray: np.ndarray, size: int = 28) -> np.ndarray:
 def load_image(path: str, dataset: str) -> np.ndarray:
     """Read an image with OpenCV and return it in the dataset's format (H, W, C), uint8."""
     info = get_dataset_info(dataset)
+    img = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    if img is None:
+        raise FileNotFoundError(path)
+    return prepare_image(img, dataset)
+
+
+def prepare_image(img: np.ndarray, dataset: str) -> np.ndarray:
+    """Convert an OpenCV image (grayscale, BGR or BGRA) to the dataset's format: (H, W, C) uint8."""
+    info = get_dataset_info(dataset)
+    if img.ndim == 3 and img.shape[2] == 4:  # composite transparent PNGs onto white
+        alpha = img[..., 3:].astype(np.float32) / 255.0
+        img = (img[..., :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)
+
     if info.in_channels == 1:
-        gray = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
-        if gray is None:
-            raise FileNotFoundError(path)
+        gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         if dataset == "mnist":
             gray = preprocess_digit(gray, info.img_size)
         else:
@@ -63,11 +74,17 @@ def load_image(path: str, dataset: str) -> np.ndarray:
                 gray = 255 - gray
             gray = cv2.resize(gray, (info.img_size, info.img_size), interpolation=cv2.INTER_AREA)
         return gray[..., None]
-    bgr = cv2.imread(path, cv2.IMREAD_COLOR)
-    if bgr is None:
-        raise FileNotFoundError(path)
-    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+
+    rgb = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB if img.ndim == 2 else cv2.COLOR_BGR2RGB)
     return cv2.resize(rgb, (info.img_size, info.img_size), interpolation=cv2.INTER_AREA)
+
+
+def to_model_input(img: np.ndarray, dataset: str) -> torch.Tensor:
+    """(H, W, C) uint8 image -> normalized (1, C, H, W) float tensor."""
+    info = get_dataset_info(dataset)
+    x = torch.from_numpy(img).permute(2, 0, 1).float() / 255.0
+    x = (x - torch.tensor(info.mean).view(-1, 1, 1)) / torch.tensor(info.std).view(-1, 1, 1)
+    return x.unsqueeze(0)
 
 
 def main() -> None:
@@ -84,9 +101,7 @@ def main() -> None:
     dataset = ckpt["config"]["dataset"]["name"]
     info = get_dataset_info(dataset)
 
-    img = load_image(args.image, dataset)
-    x = torch.from_numpy(img).permute(2, 0, 1).float() / 255.0
-    x = (x - torch.tensor(info.mean).view(-1, 1, 1)) / torch.tensor(info.std).view(-1, 1, 1)
+    x = to_model_input(load_image(args.image, dataset), dataset)[0]
 
     with torch.no_grad():
         logits, attentions = model(x.unsqueeze(0).to(device), return_attention=True)

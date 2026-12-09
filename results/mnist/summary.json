@@ -1,0 +1,48 @@
+{
+  "experiment": "mnist",
+  "dataset": "mnist",
+  "parameters": 205962,
+  "tokens": 50,
+  "epochs": 15,
+  "best_epoch": 15,
+  "best_val_acc": 0.98,
+  "test_acc": 0.9841,
+  "test_loss": 0.0533571533203125,
+  "train_minutes": 8.81,
+  "device": "mps",
+  "config": {
+    "experiment": "mnist",
+    "dataset": {
+      "name": "mnist",
+      "data_dir": "data",
+      "val_split": 0.1,
+      "augment": "basic",
+      "num_workers": 2
+    },
+    "model": {
+      "patch_size": 4,
+      "embed_dim": 64,
+      "depth": 6,
+      "num_heads": 4,
+      "mlp_ratio": 2.0,
+      "qkv_bias": true,
+      "dropout": 0.1,
+      "attn_dropout": 0.0,
+      "drop_path_rate": 0.0,
+      "img_size": 28,
+      "in_channels": 1,
+      "num_classes": 10
+    },
+    "training": {
+      "epochs": 15,
+      "batch_size": 128,
+      "lr": 0.001,
+      "min_lr_ratio": 0.01,
+      "weight_decay": 0.05,
+      "warmup_epochs": 1,
+      "label_smoothing": 0.0,
+      "grad_clip": 1.0,
+      "seed": 42
+    }
+  }
+}
