@@ -1,0 +1,31 @@
+# ViT on Fashion-MNIST: 28x28 grayscale clothing images, 10 classes
+experiment: fashion_mnist
+
+dataset:
+  name: fashion_mnist
+  data_dir: data
+  val_split: 0.1
+  augment: basic          # random crop (pad 2) + horizontal flip
+  num_workers: 2
+
+model:
+  patch_size: 4
+  embed_dim: 128
+  depth: 6
+  num_heads: 4
+  mlp_ratio: 2.0
+  qkv_bias: true
+  dropout: 0.1
+  attn_dropout: 0.0
+  drop_path_rate: 0.1
+
+training:
+  epochs: 30
+  batch_size: 128
+  lr: 1.0e-3
+  min_lr_ratio: 0.01
+  weight_decay: 0.05
+  warmup_epochs: 2
+  label_smoothing: 0.1
+  grad_clip: 1.0
+  seed: 42

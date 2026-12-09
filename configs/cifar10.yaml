@@ -1,0 +1,33 @@
+# ViT on CIFAR-10: 32x32 RGB natural images -> 8x8 grid of 4x4 patches = 64 tokens + [CLS]
+# Natural images are much harder for a ViT trained from scratch (no convolutional
+# inductive bias), so this config leans on stronger augmentation and regularization.
+experiment: cifar10
+
+dataset:
+  name: cifar10
+  data_dir: data
+  val_split: 0.1          # 45k train / 5k validation; the official 10k test set is held out
+  augment: strong         # random crop + flip + TrivialAugment + RandomErasing
+  num_workers: 4
+
+model:
+  patch_size: 4
+  embed_dim: 192
+  depth: 6
+  num_heads: 3
+  mlp_ratio: 2.0
+  qkv_bias: true
+  dropout: 0.0
+  attn_dropout: 0.0
+  drop_path_rate: 0.1
+
+training:
+  epochs: 100
+  batch_size: 128
+  lr: 1.0e-3
+  min_lr_ratio: 0.01
+  weight_decay: 0.05
+  warmup_epochs: 5
+  label_smoothing: 0.1
+  grad_clip: 1.0
+  seed: 42

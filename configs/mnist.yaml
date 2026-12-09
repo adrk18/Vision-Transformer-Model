@@ -1,0 +1,31 @@
+# ViT on MNIST: 28x28 grayscale digits -> 7x7 grid of 4x4 patches = 49 tokens + [CLS]
+experiment: mnist
+
+dataset:
+  name: mnist
+  data_dir: data
+  val_split: 0.1          # 54k train / 6k validation; the official 10k test set is held out
+  augment: basic          # small random rotations / shifts / scaling
+  num_workers: 2
+
+model:                    # img_size, in_channels and num_classes are filled in from the dataset
+  patch_size: 4
+  embed_dim: 64
+  depth: 6
+  num_heads: 4
+  mlp_ratio: 2.0
+  qkv_bias: true
+  dropout: 0.1
+  attn_dropout: 0.0
+  drop_path_rate: 0.0
+
+training:
+  epochs: 15
+  batch_size: 128
+  lr: 1.0e-3
+  min_lr_ratio: 0.01
+  weight_decay: 0.05
+  warmup_epochs: 1
+  label_smoothing: 0.0
+  grad_clip: 1.0
+  seed: 42
